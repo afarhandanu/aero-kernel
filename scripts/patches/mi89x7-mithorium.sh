@@ -36,15 +36,22 @@ sed -i '/input_report_key(input_dev, BTN_TOUCH, 0);/a \
             }' techpack/xiaomi-msm8937/touchscreen/focaltech_touch/focaltech_point_report_check.c
 
 echo "-- Keeping the stock Mi-Thorium release name, with -Aero appended..."
-# 1. Keep the stock localversion files (-cip136, -st20) and the stock
-#    CONFIG_LOCALVERSION (-Mi8937v2); only append -Aero at the very end.
-# 2. .scmversion holds the git suffix (-g<hash>) plus -Aero, so uname -r shows
+# 1. Keep the stock localversion files (-cip136, -st20); only append
+#    -g<hash>-Aero at the very end, so uname -r shows
 #    4.19.325-cip136-st20-Mi8937v2-g<hash>-Aero
-printf '%s' "-g$(git rev-parse --short=12 HEAD)-Aero" > .scmversion
+# 2. The suffix goes into CONFIG_LOCALVERSION itself. .scmversion is only
+#    read when CONFIG_LOCALVERSION_AUTO=y, which is off here, so writing
+#    the suffix there silently does nothing.
+AERO_LOCALVERSION="-Mi8937v2-g$(git rev-parse --short=12 HEAD)-Aero"
+sed -i "s|^CONFIG_LOCALVERSION=.*|CONFIG_LOCALVERSION=\"$AERO_LOCALVERSION\"|g" "$FINAL_DEFCONFIG"
+if ! grep -q '^CONFIG_LOCALVERSION=' "$FINAL_DEFCONFIG"; then
+    echo "CONFIG_LOCALVERSION=\"$AERO_LOCALVERSION\"" >> "$FINAL_DEFCONFIG"
+fi
+echo "-- Kernel release suffix: $AERO_LOCALVERSION"
 # 3. Strip dirty flag check from scripts/setlocalversion
 sed -i "s/printf '%s' -dirty/:/g" scripts/setlocalversion
-# 4. Make sure CONFIG_LOCALVERSION_AUTO stays off, so the scm suffix above
-#    is not appended a second time
+# 4. Make sure CONFIG_LOCALVERSION_AUTO stays off, so no second scm suffix
+#    is appended after -Aero
 sed -i 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/g' "$FINAL_DEFCONFIG"
 
 echo "-- Disabling IKHeaders..."
