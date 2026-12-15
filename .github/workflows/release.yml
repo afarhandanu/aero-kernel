@@ -99,7 +99,7 @@ jobs:
             - **NoMount Version:** ${{ steps.info.outputs.NOMOUNT_VER }}
 
             ### Kernel Release String:
-            - Format: `4.19.xxx-Aero-Mi8937v2`
+            - Format: `4.19.325-cip136-st20-Mi8937v2-g<hash>-Aero`
 
             ### Supported Devices (MSM8937 / mi89x7):
             - Redmi 4X (`santoni`)
