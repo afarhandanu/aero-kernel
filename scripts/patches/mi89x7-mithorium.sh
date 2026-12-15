@@ -35,18 +35,17 @@ sed -i '/input_report_key(input_dev, BTN_TOUCH, 0);/a \
                 ts_data->key_state = 0;\
             }' techpack/xiaomi-msm8937/touchscreen/focaltech_touch/focaltech_point_report_check.c
 
-echo "-- Setting custom kernel release name to Aero-Mi8937v2..."
-# 1. Remove localversion files (such as localversion-cip and localversion-st)
-rm -f localversion*
-# 2. Touch empty .scmversion to prevent git hash / commitish suffix
-touch .scmversion
+echo "-- Keeping the stock Mi-Thorium release name, with -Aero appended..."
+# 1. Keep the stock localversion files (-cip136, -st20) and the stock
+#    CONFIG_LOCALVERSION (-Mi8937v2); only append -Aero at the very end.
+# 2. .scmversion holds the git suffix (-g<hash>) plus -Aero, so uname -r shows
+#    4.19.325-cip136-st20-Mi8937v2-g<hash>-Aero
+printf '%s' "-g$(git rev-parse --short=12 HEAD)-Aero" > .scmversion
 # 3. Strip dirty flag check from scripts/setlocalversion
 sed -i "s/printf '%s' -dirty/:/g" scripts/setlocalversion
-# 4. Set CONFIG_LOCALVERSION to -Aero-Mi8937v2 so uname -r shows <version>-Aero-Mi8937v2
-sed -i 's/CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-Aero-Mi8937v2"/g' "$FINAL_DEFCONFIG"
-if ! grep -q '^CONFIG_LOCALVERSION=' "$FINAL_DEFCONFIG"; then
-    echo 'CONFIG_LOCALVERSION="-Aero-Mi8937v2"' >> "$FINAL_DEFCONFIG"
-fi
+# 4. Make sure CONFIG_LOCALVERSION_AUTO stays off, so the scm suffix above
+#    is not appended a second time
+sed -i 's/^CONFIG_LOCALVERSION_AUTO=y/# CONFIG_LOCALVERSION_AUTO is not set/g' "$FINAL_DEFCONFIG"
 
 echo "-- Disabling IKHeaders..."
 sed -i 's/CONFIG_IKHEADERS=y/# CONFIG_IKHEADERS is not set/g' "$FINAL_DEFCONFIG"
